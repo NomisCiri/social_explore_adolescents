@@ -9,15 +9,31 @@
 ## Script to reproduce figure 2 from paper
 
 ## load packages
-pacman::p_load(tidyverse, gghalves, here, lmerTest, ggthemes, cowplot, ggh4x)
+pacman::p_load(tidyverse, gghalves, here, lmerTest, ggthemes, cowplot, ggh4x, grid)
 
 ## load data
 all_data <- read_csv(file = paste0(here(), "/data/social/data_social_all_participants_08-2024.csv"))
 
 labels_a <- c(
-  `worst` = "Low: Explores until the end",
-  `medium` =  "Medium: Exploits a non-gem",
-  `best` = "High: Finds a gem")
+  `worst` = "Low quality 
+social information:
+Demonstrator explores until the end of the task
+",
+  `medium` =  "Medium quality social information:
+Demonstrator settles for positive outcome
+",
+  `best` = "High quality
+ social information:
+Demonstrator finds a gem" )
+
+labels_b <- c(
+  `worst` = "Low quality
+",
+  `medium` =  "Medium quality
+",
+  `best` = "High quality"
+ )
+
 
 custom_y <- list(
   scale_y_continuous(limits = c(0, 175)),
@@ -94,8 +110,8 @@ all_data %>%
     theme_base(base_size = 15) +
     theme(#legend.position = 'none',
           plot.background = element_blank(),
-          strip.background = element_blank())+
-          #strip.text.x = element_blank()) +
+          strip.background = element_blank(),
+          strip.text.x = element_blank()) +
   guides(
     #color = FALSE,
     shape = guide_legend(override.aes = list(
@@ -162,14 +178,17 @@ b <-
 
  # scale_x_discrete(labels = c("High (Gem)", "Medium", "Low")) +
   #scale_shape_manual(name = "Age group", values = c(21, 23)) +
-  facet_wrap(~ demo_quality_f, labeller = as_labeller(labels_a), scales = "free_x") +
+  facet_wrap(~ demo_quality_f,  scales = "free_x") +
   theme_base(15) +
   theme(#legend.position = "none" ,
         plot.background = element_blank(),
         legend.key = element_blank(),
         axis.title.x=element_blank(),
-        axis.text.x=element_blank(),
-        axis.ticks.x=element_blank()) +
+        #axis.text.x=element_blank(),
+        axis.ticks.x=element_blank(),
+        strip.text.x = element_blank(),
+        panel.spacing = unit(2, "lines")) +
+  
   guides(
     #color = FALSE,
     shape = guide_legend(override.aes = list(
@@ -193,7 +212,8 @@ b <-
      #labels = c("a","b"),
      #align = "H",
      nrow = 2,
-    rel_widths =  c(.5, .1)
+    rel_widths =  c(.7, .2),
+    rel_heights = c(1,.9)
    )
  upper
  
@@ -366,5 +386,5 @@ figure2 <-
 figure2
 
 ## save figure
-ggsave("plots/figure2.png", figure2, height = 7, width = 10, scale = 1)
+ggsave("plots/figure2.png", figure2, height = 6, width = 10, scale = 1)
 

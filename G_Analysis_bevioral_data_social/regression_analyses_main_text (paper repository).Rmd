@@ -36,103 +36,6 @@ all_data <- read_csv(file = paste0(here(), "/data/social/data_social_all_partici
 
 ```
 
-## differences in points scored by group
-
-```{r points by age group regression}
-
-## vizualize mean player point performance
-all_data %>% 
-  ungroup() %>% 
-  group_by(uniqueID) %>% 
-  mutate(mean_points_player = mean(tot_points, na.rm = TRUE)) %>% 
-  select(mean_points_player, age_f,uniqueID) %>% 
-  distinct() %>% 
-  ungroup() %>%
-  ggplot(aes(x=age_f, y=mean_points_player))+
-  geom_boxplot() +
-  geom_point() 
-  
-
-## just raw difference in points across conditions
-t_test_points_gem <- all_data %>% 
-  filter(gem_found == 1) %>% 
-  ungroup() %>% 
-  group_by(uniqueID) %>% 
-  mutate(mean_points_player = mean(tot_points, na.rm = TRUE)) %>% 
-  select(mean_points_player, age_f, uniqueID) %>% 
-  distinct() %>% 
-  ungroup() %>% 
-  stats::t.test(mean_points_player ~ age_f, data = ., alternative = "two.sided")
-
-data_regression_points <- all_data %>%
-  ungroup() %>%
-  select(uniqueID, age_f, demo_quality_f, tot_points, treatment) %>% 
-  distinct() %>% 
-  group_by() %>%
-  mutate(mean_points = mean(tot_points),
-         sd = sd(tot_points),
-         scaled_points = (tot_points - mean_points)/(sd*0.5))
-
-data_regression_points_trial <- all_data %>%
-  ungroup() %>%
-  select(uniqueID, age_f, demo_quality_f,demo_quality_f, treatment, trial, points) %>% 
-    mutate(mean_points = mean(points),
-         sd = sd(points),
-         scaled_points = (points - mean_points)/(sd*0.5))
-
-hist(data_regression_points_trial$scaled_points)
-
-  distinct() 
-
-
-#summary(lmer(scaled_points ~ age_f * trial  + (1 |  uniqueID), data = data_regression_points_trial))
-
-## load model if fitting has been done, if not fit model
-
-if #(file.exists(paste0(here(),'/G_Analysis_bevioral_data_social/modelfits/performance_age_demonstrator_model.RData')) & 
-(file.exists(paste0(here(),'/G_Analysis_bevioral_data_social/modelfits/points_age_advisor_model.RData')))
-  #)  
-  {
-  
-  # base::load(paste0(here(),'/G_Analysis_bevioral_data_social/modelfits/performance_age_demonstrator_model.RData'))
-  base::load(paste0(here(),'/G_Analysis_bevioral_data_social/modelfits/points_age_advisor_model.RData'))
-
-  } else {
-
-## define priors 
-prior_cauchy <- brms::prior_string("cauchy(0, 2.5)", class = "b")
-
-## model specification
-points_age_trial_advisor_model <-
-  brms::brm(formula = scaled_points ~ demo_quality_f * age_f * trial  + (1 |  uniqueID),
-            prior = prior_cauchy,
-            sample_prior = TRUE,
-            data = data_regression_points_trial,
-            iter = 4000,
-            chains = 6,
-            cores = 6 )
-
-# model specification
-  summary(lmer(formula = scaled_points ~ demo_quality_f * age_f * trial  + (1 |  uniqueID),
-            # prior = prior_cauchy,
-            # sample_prior = TRUE,
-            data = data_regression_points_trial))
-            
-# ## save
-
-## save
-save("points_age_trial_advisor_model",
-     file = paste0(here(),'/G_Analysis_bevioral_data_social/modelfits/points_age_trial_advisor_model.RData'))
-
-  }
-#
-# ## results
-tab_model(points_age_trial_advisor_model)
-plot_model(points_age_trial_advisor_model)
-brms::conditional_effects(points_age_trial_advisor_model)
-
-```
-
 ## social larning differences
 
 ```{r}
@@ -169,21 +72,18 @@ if (file.exists(paste0(here(),'/G_Analysis_bevioral_data_social/modelfits/copy_a
 
   } else {
 
+prior_cauchy <- brms::prior_string("cauchy(0, .1)")
+
+    
 ## specify model and fit
 copy_age_advisor_model <- brms::brm(formula = n ~ 1 + demo_quality_f * age_f + (1 + demo_quality_f | uniqueID),
           data = data_regression_copy,
+          prior = prior_cauchy,
           family = poisson(),
           iter = 6000,
           chains = 6,
           cores = 6) 
 
-bayestestR::describe_posterior(copy_age_advisor_model, ci = .89)
-
-p_rope(
-  copy_age_advisor_model,
-  range = "default",
-  effects = c("fixed")
-)
 ## save results
 save(file = paste0(here(),'/G_Analysis_bevioral_data_social/modelfits/copy_age_advisor_model.RData'), copy_age_advisor_model)
 
@@ -194,6 +94,104 @@ plot_model(copy_age_advisor_model)
 brms::conditional_effects(copy_age_advisor_model)
 
 ```
+
+## differences in points scored by group
+
+```{r points by age group regression}
+
+## vizualize mean player point performance
+all_data %>% 
+  ungroup() %>% 
+  group_by(uniqueID) %>% 
+  mutate(mean_points_player = mean(tot_points, na.rm = TRUE)) %>% 
+  select(mean_points_player, age_f,uniqueID) %>% 
+  distinct() %>% 
+  ungroup() %>%
+  ggplot(aes(x=age_f, y=mean_points_player))+
+  geom_boxplot() +
+  geom_point() 
+  
+## just raw difference in points across conditions
+# t_test_points_gem <- all_data %>% 
+#   filter(gem_found == 1) %>% 
+#   ungroup() %>% 
+#   group_by(uniqueID) %>% 
+#   mutate(mean_points_player = mean(tot_points, na.rm = TRUE)) %>% 
+#   select(mean_points_player, age_f, uniqueID) %>% 
+#   distinct() %>% 
+#   ungroup() %>% 
+#   stats::t.test(mean_points_player ~ age_f, data = ., alternative = "two.sided")
+
+data_regression_points <- all_data %>%
+  ungroup() %>%
+  select(uniqueID, age_f, demo_quality_f, tot_points, treatment) %>% 
+  distinct() %>% 
+  group_by() %>%
+  mutate(mean_points = mean(tot_points),
+         sd = sd(tot_points),
+         scaled_points = (tot_points - mean_points)/(sd*0.5))
+
+data_regression_points_trial <- all_data %>%
+  ungroup() %>%
+  select(uniqueID, age_f, demo_quality_f,demo_quality_f, treatment, trial, points) %>% 
+    mutate(mean_points = mean(points),
+         sd = sd(points),
+         scaled_points = (points - mean_points)/(sd*0.5)) 
+
+#summary(lmer(scaled_points ~ age_f * trial  + (1 |  uniqueID), data = data_regression_points_trial))
+
+## load model if fitting has been done, if not fit model
+
+if #(file.exists(paste0(here(),'/G_Analysis_bevioral_data_social/modelfits/performance_age_demonstrator_model.RData')) & 
+(file.exists(paste0(here(),'/G_Analysis_bevioral_data_social/modelfits/points_age_advisor_model.RData')))
+  #)  
+  {
+  
+  # base::load(paste0(here(),'/G_Analysis_bevioral_data_social/modelfits/performance_age_demonstrator_model.RData'))
+  base::load(paste0(here(),'/G_Analysis_bevioral_data_social/modelfits/points_age_advisor_model.RData'))
+
+  } else {
+
+## define priors 
+#prior_cauchy <- brms::prior_string("normal(0, .1)")
+prior_normal <- brms::prior_string("normal(0, .1)")
+
+## model specification
+points_age_trial_advisor_model <-
+  brms::brm(formula = scaled_points ~ demo_quality_f * age_f * trial + (1|uniqueID),
+            prior = prior_normal,
+            sample_prior = TRUE,
+            data = data_regression_points_trial,
+            iter = 6000,
+            chains = 6,
+            cores = 6 )
+
+# points_age_trial_advisor_model2 <-
+#   brms::brm(formula = scaled_points ~ demo_quality_f * age_f + trial + (1|demo_quality_f | uniqueID),
+#             prior = prior_normal,
+#             sample_prior = TRUE,
+#             data = data_regression_points_trial,
+#             iter = 4000,
+#             chains = 6,
+#             cores = 6 )
+
+## save
+save("points_age_trial_advisor_model",
+     file = paste0(here(),'/G_Analysis_bevioral_data_social/modelfits/points_age_trial_advisor_model.RData'))
+  }
+#
+# ## results
+tab_model(points_age_trial_advisor_model)
+plot_model(points_age_trial_advisor_model)
+brms::conditional_effects(points_age_trial_advisor_model)
+
+```
+
+
+
+
+## Supplement
+
 
 ## Gem performance
 
